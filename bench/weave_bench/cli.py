@@ -36,6 +36,8 @@ from weave_bench.probe import probe_router
 from weave_bench.report import build_report, load_tap_rows
 from weave_bench.trials import TrialRecord, load_job
 
+import utils.transport
+import utils.session
 DEFAULT_RUN_ID_FORMAT = "%Y%m%d-%H%M%S"
 # A run id becomes a Harbor job name, a jobs-dir path segment, and the
 # ``x-weave-rollout-id`` header value in the generated Codex config.

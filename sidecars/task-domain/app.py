@@ -15,6 +15,8 @@ from starlette.concurrency import run_in_threadpool
 
 from contract import BUDGET_HEADER, MAX_BUDGET_MILLISECONDS, MAX_INPUT_BYTES, MAX_INPUT_TOKENS, OUTPUT, PROJECTION, SCHEMA
 
+import utils.transport
+import utils.session
 # Callers that predate the budget header get the router's three-second budget less its commit reserve.
 DEFAULT_BUDGET_SECONDS: Final = 2.9
 # Requests admitted at once; the engine batches them continuously and queues beyond its own

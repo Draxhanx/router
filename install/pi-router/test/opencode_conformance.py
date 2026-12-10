@@ -106,7 +106,7 @@ class OpenCodeV2Conformance(unittest.TestCase):
         records = (json.loads(line) for line in Path(mock_router.LOG_PATH).read_text().splitlines())
         return [record for record in records if record["method"] == "POST"]
 
-    def run_turn(self, prompt: str, *flags: str) -> tuple[list[dict], list[dict]]:
+    def run_turn(self, prompt: str, *flags: str, expected_model: str = "auto") -> tuple[list[dict], list[dict]]:
         before = len(self.requests())
         completed = self.command([
             self.opencode, "run", "--standalone", "--format", "json", *flags, prompt,
@@ -117,7 +117,8 @@ class OpenCodeV2Conformance(unittest.TestCase):
         self.assertTrue(requests, completed.stdout + completed.stderr)
         for request in requests:
             self.assertEqual(request["app"], "opencode")
-            self.assertEqual(request["model"], "auto")
+            if expected_model == "auto" or not is_title_request(request):
+                self.assertEqual(request["model"], expected_model)
             self.assertTrue(request["stream"])
             self.assertTrue(request["key_present"])
             self.assertEqual(request["key_suffix"], "_key")
@@ -176,6 +177,25 @@ class OpenCodeV2Conformance(unittest.TestCase):
         self.assertTrue(titles, requests)
         self.assertNotIn("tools", titles[0]["body_keys"])
         self.assertNotIn("x-weave-opencode-agent", titles[0]["header_names"])
+
+    def test_explicit_model_reaches_router_with_passthrough(self) -> None:
+        original = self.config_path.read_text()
+        self.addCleanup(self.config_path.write_text, original)
+        config = json.loads(original)
+        model = "test-provider/pinned-model"
+        models = config["provider"]["weave"]["models"]
+        models[model] = {**models["auto"], "name": "Pinned test model"}
+        self.config_path.write_text(json.dumps(config))
+
+        events, requests = self.run_turn(
+            "Return the test marker", "--model", f"weave/{model}", expected_model=model,
+        )
+        self.assert_finished(events)
+        turns = [request for request in requests if not is_title_request(request)]
+        self.assertTrue(turns, requests)
+        for request in turns:
+            self.assertTrue(request["tool_names"], "expected an agent request with tools")
+            self.assertTrue(request["model_passthrough"], "explicit model request did not enable passthrough")
 
 
 if __name__ == "__main__":

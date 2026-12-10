@@ -325,6 +325,7 @@ class Handler(BaseHTTPRequestHandler):
             log_request({
                 "method": "POST", "path": path, "rejected": False,
                 "app": self.headers.get("x-app"), "model": body.get("model"),
+                "model_passthrough": self.headers.get("x-weave-model-passthrough") == "1",
                 "stream": bool(body.get("stream")), "served": scenario.value,
                 "agent": agent, "weave_agent": weave_agent,
                 "session_id": self.headers.get("session-id") or self.headers.get("x-session-id") or self.headers.get("x-opencode-session"),
